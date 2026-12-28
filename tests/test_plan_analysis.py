@@ -9,10 +9,21 @@ from plan_format import Block, Plan, Step, Workout
 def session(day, sport, minutes, tss, target=None, unit=None, meters=None):
     blocks = []
     if target:
-        step = Step(name="s", meters=meters, target=target) if meters else Step(name="s", seconds=minutes * 60, target=target)
+        step = (
+            Step(name="s", meters=meters, target=target)
+            if meters
+            else Step(name="s", seconds=minutes * 60, target=target)
+        )
         blocks = [Block(steps=[step])]
-    return Workout(day=day, sport=sport, title=f"{sport} {day}", planned_minutes=minutes, planned_tss=tss,
-                   target_unit=unit, blocks=blocks)
+    return Workout(
+        day=day,
+        sport=sport,
+        title=f"{sport} {day}",
+        planned_minutes=minutes,
+        planned_tss=tss,
+        target_unit=unit,
+        blocks=blocks,
+    )
 
 
 def plan(*workouts):
@@ -25,7 +36,14 @@ def weekly_plan(endurance_minutes_per_week, run_minutes_per_week=None):
     for i, m in enumerate(endurance_minutes_per_week):
         ws.append(session(i * 7, "Ride", m, m * 0.7, target=(70, 80), unit="lthr"))
         if run_minutes_per_week:
-            ws.append(session(i * 7 + 2, "Run", run_minutes_per_week[i], run_minutes_per_week[i] * 0.7))
+            ws.append(
+                session(
+                    i * 7 + 2,
+                    "Run",
+                    run_minutes_per_week[i],
+                    run_minutes_per_week[i] * 0.7,
+                )
+            )
     return plan(*ws)
 
 
@@ -47,9 +65,9 @@ def test_weekly_stats_hours_sessions_longest_and_strength_kept_separate():
 
 def test_intensity_bands_per_target_unit():
     p = plan(
-        session(0, "Ride", 60, 40, target=(60, 70), unit="lthr"),    # easy (<90% LTHR)
-        session(1, "Ride", 30, 30, target=(95, 98), unit="lthr"),    # moderate
-        session(2, "Ride", 30, 40, target=(105, 115), unit="ftp"),   # hard (>=91% FTP)
+        session(0, "Ride", 60, 40, target=(60, 70), unit="lthr"),  # easy (<90% LTHR)
+        session(1, "Ride", 30, 30, target=(95, 98), unit="lthr"),  # moderate
+        session(2, "Ride", 30, 40, target=(105, 115), unit="ftp"),  # hard (>=91% FTP)
     )
     pct = pa.weekly_stats(p)[0].to_dict()["intensity_pct"]
     assert pct == {"easy": 50, "moderate": 25, "hard": 25}
@@ -83,13 +101,18 @@ def test_load_from_atl_inverts_the_ewma():
 
 
 def test_max_sustained_ramp():
-    series = [(date(2026, 1, 1) + timedelta(days=i), 50 + (i * 0.5 if i < 40 else 20)) for i in range(80)]
+    series = [
+        (date(2026, 1, 1) + timedelta(days=i), 50 + (i * 0.5 if i < 40 else 20))
+        for i in range(80)
+    ]
     assert pa.max_sustained_ramp(series, weeks=4) == pytest.approx(3.5)
     assert pa.max_sustained_ramp(series[:20]) is None
 
 
 def test_flags_jumps_and_missing_recovery():
-    p = weekly_plan([480, 600, 600, 620, 640, 650], run_minutes_per_week=[60, 60, 60, 90, 90, 90])
+    p = weekly_plan(
+        [480, 600, 600, 620, 640, 650], run_minutes_per_week=[60, 60, 60, 90, 90, 90]
+    )
     weeks = pa.weekly_stats(p)
     pa.project(weeks, pa.daily_load(p), 60, 60)
     found = pa.flags(weeks, 60)

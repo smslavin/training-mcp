@@ -14,12 +14,31 @@ def make_plan(*workouts):
     return Plan(format_version=1, name="Off season", workouts=list(workouts))
 
 
-RIDE = Workout(day=1, sport="Ride", title="B ENDURANCE", target_unit="lthr", planned_minutes=75, source_id="101",
-               blocks=[Block(steps=[Step(name="ENDURANCE", seconds=4500, target=(50, 85))])])
-ADDED_RUN = Workout(day=2, sport="Run", title="R ENDURANCE 30min (added)", target_unit="lthr", planned_minutes=30,
-                    blocks=[Block(steps=[Step(name="Endurance", seconds=1800, target=(73, 89))])])
+RIDE = Workout(
+    day=1,
+    sport="Ride",
+    title="B ENDURANCE",
+    target_unit="lthr",
+    planned_minutes=75,
+    source_id="101",
+    blocks=[Block(steps=[Step(name="ENDURANCE", seconds=4500, target=(50, 85))])],
+)
+ADDED_RUN = Workout(
+    day=2,
+    sport="Run",
+    title="R ENDURANCE 30min (added)",
+    target_unit="lthr",
+    planned_minutes=30,
+    blocks=[Block(steps=[Step(name="Endurance", seconds=1800, target=(73, 89))])],
+)
 DAY_OFF = Workout(day=4, sport="Note", title="Day off", source_id="103")
-REST_PLACEHOLDER = Workout(day=4, sport="Ride", title="REST: Post training rest", planned_minutes=0, source_id="104")
+REST_PLACEHOLDER = Workout(
+    day=4,
+    sport="Ride",
+    title="REST: Post training rest",
+    planned_minutes=0,
+    source_id="104",
+)
 
 
 class FakeIntervals:
@@ -52,7 +71,11 @@ def setup(monkeypatch, tmp_path):
     def install(plan, existing=()):
         pf.save_plan(plan, tmp_path / f"{KEY}.json")
         fake = FakeIntervals(existing)
-        monkeypatch.setattr(push, "get_client", lambda: httpx.Client(transport=httpx.MockTransport(fake.handler)))
+        monkeypatch.setattr(
+            push,
+            "get_client",
+            lambda: httpx.Client(transport=httpx.MockTransport(fake.handler)),
+        )
         monkeypatch.setattr(push, "athlete_id", lambda override=None: "i1")
         return fake
 
@@ -64,7 +87,9 @@ def run(**kw):
 
 
 def test_events_have_dates_types_and_stable_ids():
-    events = push.build_events(KEY, make_plan(RIDE, ADDED_RUN, DAY_OFF, REST_PLACEHOLDER), pf.date(2026, 10, 5))
+    events = push.build_events(
+        KEY, make_plan(RIDE, ADDED_RUN, DAY_OFF, REST_PLACEHOLDER), pf.date(2026, 10, 5)
+    )
     assert [(e.date, e.type, e.category, e.external_id) for e in events] == [
         ("2026-10-06", "Ride", "WORKOUT", "plan:off-season:101"),
         ("2026-10-07", "Run", "WORKOUT", "plan:off-season:d2-run-1"),
@@ -85,7 +110,12 @@ def test_push_creates_then_leaves_unchanged_events_alone(setup):
     fake = setup(make_plan(RIDE, ADDED_RUN))
     assert run(dry_run=False)["created"] == 2
     again = run(dry_run=False)
-    assert (again["created"], again["updated"], again["unchanged"], again["deleted"]) == (0, 0, 2, 0)
+    assert (
+        again["created"],
+        again["updated"],
+        again["unchanged"],
+        again["deleted"],
+    ) == (0, 0, 2, 0)
     assert len(fake.events) == 2
     assert not any(method == "PUT" for method, _ in fake.calls)
 
@@ -93,11 +123,20 @@ def test_push_creates_then_leaves_unchanged_events_alone(setup):
 def test_only_changed_workouts_are_updated(setup, tmp_path):
     fake = setup(make_plan(RIDE, ADDED_RUN))
     run(dry_run=False)
-    longer = RIDE.model_copy(update={"planned_minutes": 90, "blocks": [Block(steps=[Step(name="ENDURANCE", seconds=5400, target=(50, 85))])]})
+    longer = RIDE.model_copy(
+        update={
+            "planned_minutes": 90,
+            "blocks": [
+                Block(steps=[Step(name="ENDURANCE", seconds=5400, target=(50, 85))])
+            ],
+        }
+    )
     pf.save_plan(make_plan(longer, ADDED_RUN), tmp_path / f"{KEY}.json")
     summary = run(dry_run=False)
     assert (summary["updated"], summary["unchanged"]) == (1, 1)
-    ride = next(e for e in fake.events.values() if e["external_id"] == "plan:off-season:101")
+    ride = next(
+        e for e in fake.events.values() if e["external_id"] == "plan:off-season:101"
+    )
     assert ride["moving_time"] == 5400 and "1h30m" in ride["description"]
 
 
@@ -120,7 +159,10 @@ def test_options_reach_the_workout_text(setup):
 
 def test_server_side_normalisation_is_not_a_change():
     note = {"category": "NOTE", "type": "Other", "name": "Day off", "moving_time": None}
-    assert push._unchanged({"category": "NOTE", "type": None, "name": "Day off"}, {k: v for k, v in note.items() if v is not None})
+    assert push._unchanged(
+        {"category": "NOTE", "type": None, "name": "Day off"},
+        {k: v for k, v in note.items() if v is not None},
+    )
     swim = {"category": "WORKOUT", "type": "Swim", "moving_time": 3252}
     assert push._unchanged({**swim, "moving_time": 3255}, swim)
     assert not push._unchanged({**swim, "moving_time": 3600}, swim)

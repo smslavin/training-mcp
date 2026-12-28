@@ -164,14 +164,16 @@ def hrv4t_trend_alert(
     lower = baseline_mean - threshold_stddevs * baseline_std
     upper = baseline_mean + threshold_stddevs * baseline_std
 
-    return "\n".join([
-        f"HRV4Training trend: {metric}",
-        f"  Window:        {window_days} days ({oldest} to {today.isoformat()})",
-        f"  Readings:      {len(readings)} non-null entries",
-        f"  Baseline:      mean {baseline_mean:.2f}, std {baseline_std:.2f}",
-        f"  Normal band:   {lower:.2f} – {upper:.2f}  (±{threshold_stddevs} std)",
-        f"",
-        f"  Most recent:   {most_recent_value:.2f} on {most_recent_date}",
-        f"  Deviation:     {abs(deviation):.2f} std {direction} mean",
-        f"  Status:        {status}",
-    ])
+    return "\n".join(
+        [
+            f"HRV4Training trend: {metric}",
+            f"  Window:        {window_days} days ({oldest} to {today.isoformat()})",
+            f"  Readings:      {len(readings)} non-null entries",
+            f"  Baseline:      mean {baseline_mean:.2f}, std {baseline_std:.2f}",
+            f"  Normal band:   {lower:.2f} – {upper:.2f}  (±{threshold_stddevs} std)",
+            f"",
+            f"  Most recent:   {most_recent_value:.2f} on {most_recent_date}",
+            f"  Deviation:     {abs(deviation):.2f} std {direction} mean",
+            f"  Status:        {status}",
+        ]
+    )

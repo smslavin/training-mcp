@@ -61,11 +61,15 @@ class CallbackHandler(BaseHTTPRequestHandler):
 
 def exchange_code(code: str):
     with httpx.Client() as c:
-        r = c.post(TOKEN_URL, data={
-            "code": code,
-            "grant_type": "authorization_code",
-            "redirect_uri": REDIRECT_URI,
-        }, auth=(APP_KEY, APP_SECRET))
+        r = c.post(
+            TOKEN_URL,
+            data={
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": REDIRECT_URI,
+            },
+            auth=(APP_KEY, APP_SECRET),
+        )
 
     if r.is_error:
         print(f"Token exchange failed: {r.status_code} {r.text}")
@@ -81,7 +85,9 @@ def exchange_code(code: str):
 
 def run():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--code", help="Authorization code from redirect URL (WSL workaround)")
+    parser.add_argument(
+        "--code", help="Authorization code from redirect URL (WSL workaround)"
+    )
     args = parser.parse_args()
 
     if args.code:

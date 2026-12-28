@@ -70,6 +70,7 @@ def _activity_local_date(act: dict) -> str:
 # correlate_hrv_with_performance
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def correlate_hrv_with_performance(
     after: str,
@@ -96,8 +97,17 @@ def correlate_hrv_with_performance(
 
     hrv_by_date = load_hrv_by_date(after=after, before=newest)
 
-    after_ts = int(datetime.strptime(after, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
-    newest_ts = int(datetime.strptime(newest, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()) + 86400
+    after_ts = int(
+        datetime.strptime(after, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp()
+    )
+    newest_ts = (
+        int(
+            datetime.strptime(newest, "%Y-%m-%d")
+            .replace(tzinfo=timezone.utc)
+            .timestamp()
+        )
+        + 86400
+    )
 
     with get_strava_client() as c:
         ra = c.get(
@@ -154,6 +164,7 @@ def correlate_hrv_with_performance(
 # training_load_vs_sleep
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def training_load_vs_sleep(
     after: str,
@@ -187,7 +198,8 @@ def training_load_vs_sleep(
     handle_intervals_response(r)
 
     entries = [
-        e for e in r.json()
+        e
+        for e in r.json()
         if e.get("sleepScore") is not None
         and any(e.get(k) is not None for k in ("ctl", "atl", "form"))
     ]
@@ -199,15 +211,17 @@ def training_load_vs_sleep(
         )
 
     sleep_vals = [float(e["sleepScore"]) for e in entries]
-    ctl_vals   = [float(e["ctl"])  if e.get("ctl")  is not None else None for e in entries]
-    atl_vals   = [float(e["atl"])  if e.get("atl")  is not None else None for e in entries]
-    form_vals  = [float(e["form"]) if e.get("form") is not None else None for e in entries]
+    ctl_vals = [float(e["ctl"]) if e.get("ctl") is not None else None for e in entries]
+    atl_vals = [float(e["atl"]) if e.get("atl") is not None else None for e in entries]
+    form_vals = [
+        float(e["form"]) if e.get("form") is not None else None for e in entries
+    ]
 
     rows = ["Date         Sleep   CTL    ATL    Form"]
     rows.append("-" * 44)
     for e, ctl, atl, form in zip(entries, ctl_vals, atl_vals, form_vals):
-        ctl_s  = f"{ctl:5.1f}" if ctl is not None else "  n/a"
-        atl_s  = f"{atl:5.1f}" if atl is not None else "  n/a"
+        ctl_s = f"{ctl:5.1f}" if ctl is not None else "  n/a"
+        atl_s = f"{atl:5.1f}" if atl is not None else "  n/a"
         form_s = f"{form:5.1f}" if form is not None else "  n/a"
         rows.append(f"{e['id']}   {e['sleepScore']:5.1f}  {ctl_s}  {atl_s}  {form_s}")
 
@@ -230,6 +244,7 @@ def training_load_vs_sleep(
 # ---------------------------------------------------------------------------
 # fitness_vs_segment_prs
 # ---------------------------------------------------------------------------
+
 
 @mcp.tool()
 def fitness_vs_segment_prs(
@@ -295,14 +310,18 @@ def fitness_vs_segment_prs(
         w = wellness_by_date.get(d, {})
         ctl = w.get("ctl")
         atl = w.get("atl")
-        tsb = ctl - atl if (ctl is not None and atl is not None) else None  # positive = fresh, negative = fatigued
-        rows_data.append({
-            "date": d,
-            "elapsed": e["elapsed_time"],
-            "ctl": ctl,
-            "atl": atl,
-            "tsb": tsb,
-        })
+        tsb = (
+            ctl - atl if (ctl is not None and atl is not None) else None
+        )  # positive = fresh, negative = fatigued
+        rows_data.append(
+            {
+                "date": d,
+                "elapsed": e["elapsed_time"],
+                "ctl": ctl,
+                "atl": atl,
+                "tsb": tsb,
+            }
+        )
 
     rows_data.sort(key=lambda x: x["date"])
 

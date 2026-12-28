@@ -28,6 +28,7 @@ def _to_timestamp(date_str: str) -> int:
 # List / search
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def strava_list_activities(
     after: str,
@@ -59,6 +60,7 @@ def strava_list_activities(
 # ---------------------------------------------------------------------------
 # Single activity
 # ---------------------------------------------------------------------------
+
 
 @mcp.tool()
 def strava_get_activity(activity_id: int, include_all_efforts: bool = False) -> str:
@@ -127,7 +129,9 @@ def strava_get_activity_zones(activity_id: int) -> str:
 
 
 @mcp.tool()
-def strava_get_activity_comments(activity_id: int, page: int = 1, per_page: int = 30) -> str:
+def strava_get_activity_comments(
+    activity_id: int, page: int = 1, per_page: int = 30
+) -> str:
     """
     Get comments on a Strava activity.
 
@@ -145,7 +149,9 @@ def strava_get_activity_comments(activity_id: int, page: int = 1, per_page: int 
 
 
 @mcp.tool()
-def strava_get_activity_kudos(activity_id: int, page: int = 1, per_page: int = 30) -> str:
+def strava_get_activity_kudos(
+    activity_id: int, page: int = 1, per_page: int = 30
+) -> str:
     """
     Get kudos (likes) on a Strava activity.
 
@@ -173,5 +179,8 @@ def strava_update_activity(activity_id: int, updates: ActivityUpdate) -> str:
             are written. sport_type takes precedence over type when both are set.
     """
     with get_client() as c:
-        r = c.put(f"{BASE_URL}/activities/{activity_id}", json=updates.model_dump(exclude_none=True))
+        r = c.put(
+            f"{BASE_URL}/activities/{activity_id}",
+            json=updates.model_dump(exclude_none=True),
+        )
     return handle_response(r)

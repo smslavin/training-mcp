@@ -27,7 +27,11 @@ def auth_cookie(raw: str | None = None) -> str:
     Accepts the bare value, the single pair, or a whole Cookie header pasted
     from dev tools; tracking cookies in a pasted header are dropped.
     """
-    raw = (raw if raw is not None else os.getenv("TP_AUTH_COOKIE") or "").strip().strip("'\"")
+    raw = (
+        (raw if raw is not None else os.getenv("TP_AUTH_COOKIE") or "")
+        .strip()
+        .strip("'\"")
+    )
     if not raw:
         raise RuntimeError(f"TP_AUTH_COOKIE is not set. {EXPIRED_COOKIE_HELP}")
     for part in raw.split(";"):
@@ -35,7 +39,9 @@ def auth_cookie(raw: str | None = None) -> str:
         if part.startswith(f"{AUTH_COOKIE_NAME}="):
             return part
     if "=" in raw:
-        raise RuntimeError(f"TP_AUTH_COOKIE has no {AUTH_COOKIE_NAME} cookie. {EXPIRED_COOKIE_HELP}")
+        raise RuntimeError(
+            f"TP_AUTH_COOKIE has no {AUTH_COOKIE_NAME} cookie. {EXPIRED_COOKIE_HELP}"
+        )
     return f"{AUTH_COOKIE_NAME}={raw}"
 
 
@@ -44,10 +50,16 @@ def _refresh_token() -> str:
     with httpx.Client(timeout=30) as c:
         r = c.get(f"{BASE_URL}/users/v3/token", headers={"Cookie": auth_cookie()})
     # An expired or garbled cookie comes back as a 500, not a 401.
-    body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    body = (
+        r.json()
+        if r.headers.get("content-type", "").startswith("application/json")
+        else {}
+    )
     token = (body.get("token") or {}) if r.is_success else {}
     if not token.get("access_token"):
-        raise RuntimeError(f"TrainingPeaks login failed (HTTP {r.status_code}). {EXPIRED_COOKIE_HELP}")
+        raise RuntimeError(
+            f"TrainingPeaks login failed (HTTP {r.status_code}). {EXPIRED_COOKIE_HELP}"
+        )
     _token = token["access_token"]
     # Refresh a minute early so a token never expires mid-request.
     _token_expires_at = time.time() + int(token.get("expires_in", 3600)) - 60

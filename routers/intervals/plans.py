@@ -25,7 +25,9 @@ def _external_ids(plan_key: str, plan: Plan) -> list[str]:
             ids.append(f"plan:{plan_key}:{w.source_id}")
         else:
             added[(w.day, w.sport)] += 1
-            ids.append(f"plan:{plan_key}:d{w.day}-{w.sport.lower()}-{added[(w.day, w.sport)]}")
+            ids.append(
+                f"plan:{plan_key}:d{w.day}-{w.sport.lower()}-{added[(w.day, w.sport)]}"
+            )
     return ids
 
 
@@ -41,15 +43,18 @@ def build_events(
         # Day-off entries and 0-minute placeholders ("REST: Post training rest")
         # are calendar notes, not workouts.
         is_note = w.sport == "Note" or (not w.blocks and not w.planned_minutes)
-        events.append(WorkoutInput(
-            date=str(start + timedelta(days=w.day)),
-            name=w.title,
-            type=NOTE_TYPE if is_note else w.sport,
-            category="NOTE" if is_note else "WORKOUT",
-            description=workout_text(w, run_pace_as_power, bike_hr_as_power) or w.title,
-            external_id=ext_id,
-            moving_time=None if is_note else planned_seconds(w),
-        ))
+        events.append(
+            WorkoutInput(
+                date=str(start + timedelta(days=w.day)),
+                name=w.title,
+                type=NOTE_TYPE if is_note else w.sport,
+                category="NOTE" if is_note else "WORKOUT",
+                description=workout_text(w, run_pace_as_power, bike_hr_as_power)
+                or w.title,
+                external_id=ext_id,
+                moving_time=None if is_note else planned_seconds(w),
+            )
+        )
     return events
 
 
@@ -64,7 +69,12 @@ def _unchanged(current: dict, payload: dict) -> bool:
         have = current.get(k)
         if k == "type" and payload.get("category") == "NOTE":
             continue
-        if k == "moving_time" and have is not None and v is not None and abs(have - v) <= 60:
+        if (
+            k == "moving_time"
+            and have is not None
+            and v is not None
+            and abs(have - v) <= 60
+        ):
             continue
         if have != v:
             return False
@@ -111,7 +121,10 @@ def plan_push_to_intervals(
 
     aid = athlete_id(athlete_id_override)
     with get_client() as c:
-        r = c.get(f"{BASE_URL}/athlete/{aid}/events", params={"oldest": oldest, "newest": newest})
+        r = c.get(
+            f"{BASE_URL}/athlete/{aid}/events",
+            params={"oldest": oldest, "newest": newest},
+        )
         handle_response(r)
         ours = {
             e["external_id"]: e
@@ -121,35 +134,65 @@ def plan_push_to_intervals(
         wanted = {e.external_id for e in events}
         creates = [e for e in events if e.external_id not in ours]
         existing = [e for e in events if e.external_id in ours]
-        updates = [e for e in existing if not _unchanged(ours[e.external_id], _event_payload(e))]
-        deletes = [(x, e["id"]) for x, e in ours.items() if x not in wanted] if prune else []
+        updates = [
+            e
+            for e in existing
+            if not _unchanged(ours[e.external_id], _event_payload(e))
+        ]
+        deletes = (
+            [(x, e["id"]) for x, e in ours.items() if x not in wanted] if prune else []
+        )
 
         if not dry_run:
             if creates:
-                handle_response(c.post(
-                    f"{BASE_URL}/athlete/{aid}/events/bulk",
-                    params={"upsertOnUid": "false", "updatePlanApplied": "false"},
-                    json=[_event_payload(e) for e in creates],
-                ))
+                handle_response(
+                    c.post(
+                        f"{BASE_URL}/athlete/{aid}/events/bulk",
+                        params={"upsertOnUid": "false", "updatePlanApplied": "false"},
+                        json=[_event_payload(e) for e in creates],
+                    )
+                )
             for e in updates:
-                handle_response(c.put(f"{BASE_URL}/athlete/{aid}/events/{ours[e.external_id]['id']}", json=_event_payload(e)))
+                handle_response(
+                    c.put(
+                        f"{BASE_URL}/athlete/{aid}/events/{ours[e.external_id]['id']}",
+                        json=_event_payload(e),
+                    )
+                )
             for _, event_id in deletes:
                 handle_response(c.delete(f"{BASE_URL}/athlete/{aid}/events/{event_id}"))
 
     weeks = defaultdict(Counter)
     for w in plan.workouts:
         weeks[w.day // 7 + 1][w.sport] += 1
-    sample = next((e for e in events if e.category == "WORKOUT" and e.type in ("Ride", "Run")), None)
-    return json.dumps({
-        "dry_run": dry_run,
-        "plan": plan.name,
-        "dates": f"{oldest} ({start.strftime('%A')}) to {newest}",
-        "created": len(creates),
-        "updated": len(updates),
-        "unchanged": len(existing) - len(updates),
-        "deleted": len(deletes),
-        "notes": sum(1 for e in events if e.category == "NOTE"),
-        "options": {"run_pace_as_power": run_pace_as_power, "bike_hr_as_power": bike_hr_as_power},
-        "sessions_by_week": {wk: dict(c) for wk, c in sorted(weeks.items())},
-        "sample": {"date": sample.date, "name": sample.name, "description": sample.description[:600]} if sample else None,
-    }, indent=1)
+    sample = next(
+        (e for e in events if e.category == "WORKOUT" and e.type in ("Ride", "Run")),
+        None,
+    )
+    return json.dumps(
+        {
+            "dry_run": dry_run,
+            "plan": plan.name,
+            "dates": f"{oldest} ({start.strftime('%A')}) to {newest}",
+            "created": len(creates),
+            "updated": len(updates),
+            "unchanged": len(existing) - len(updates),
+            "deleted": len(deletes),
+            "notes": sum(1 for e in events if e.category == "NOTE"),
+            "options": {
+                "run_pace_as_power": run_pace_as_power,
+                "bike_hr_as_power": bike_hr_as_power,
+            },
+            "sessions_by_week": {wk: dict(c) for wk, c in sorted(weeks.items())},
+            "sample": (
+                {
+                    "date": sample.date,
+                    "name": sample.name,
+                    "description": sample.description[:600],
+                }
+                if sample
+                else None
+            ),
+        },
+        indent=1,
+    )

@@ -13,12 +13,15 @@ TOKEN_URL = "https://www.strava.com/oauth/token"
 
 def _refresh_token() -> str:
     with httpx.Client() as c:
-        r = c.post(TOKEN_URL, data={
-            "client_id": os.getenv("STRAVA_CLIENT_ID"),
-            "client_secret": os.getenv("STRAVA_CLIENT_SECRET"),
-            "refresh_token": os.getenv("STRAVA_REFRESH_TOKEN"),
-            "grant_type": "refresh_token",
-        })
+        r = c.post(
+            TOKEN_URL,
+            data={
+                "client_id": os.getenv("STRAVA_CLIENT_ID"),
+                "client_secret": os.getenv("STRAVA_CLIENT_SECRET"),
+                "refresh_token": os.getenv("STRAVA_REFRESH_TOKEN"),
+                "grant_type": "refresh_token",
+            },
+        )
     if r.is_error:
         raise RuntimeError(f"Strava token refresh failed: {r.status_code} {r.text}")
 
@@ -41,7 +44,10 @@ def _access_token() -> str:
 
 def get_strava_client() -> httpx.Client:
     return httpx.Client(
-        headers={"Authorization": f"Bearer {_access_token()}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Bearer {_access_token()}",
+            "Accept": "application/json",
+        },
         timeout=30,
     )
 

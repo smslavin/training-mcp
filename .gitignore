@@ -12,4 +12,13 @@ __pycache__/
 *.gate.lock*
 
 # Plan files: coach plans are licensed content, keep them out of this public repo
-plans/
+/plans/
+
+# Local environment for scripts/verify.sh
+.venv/
+
+# dev-workflow test lock
+.claude/state/
+
+# Beads was replaced by GitHub issues; the old local database may still exist
+.beads/
