@@ -21,6 +21,7 @@ class ActivityUpdate(BaseModel):
 # List / search
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def intervals_list_activities(
     oldest: str,
@@ -181,6 +182,7 @@ def intervals_get_activities_by_ids(
 # Single activity CRUD
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def intervals_get_activity(activity_id: str, include_intervals: bool = False) -> str:
     """
@@ -209,7 +211,10 @@ def intervals_update_activity(activity_id: str, updates: ActivityUpdate) -> str:
             are written. perceived_exertion 1-10; feel 1-5.
     """
     with get_client() as c:
-        r = c.put(f"{BASE_URL}/activity/{activity_id}", json=updates.model_dump(exclude_none=True))
+        r = c.put(
+            f"{BASE_URL}/activity/{activity_id}",
+            json=updates.model_dump(exclude_none=True),
+        )
     return handle_response(r)
 
 
@@ -229,6 +234,7 @@ def intervals_delete_activity(activity_id: str) -> str:
 # ---------------------------------------------------------------------------
 # Streams / intervals
 # ---------------------------------------------------------------------------
+
 
 @mcp.tool()
 def intervals_get_activity_streams(
@@ -291,6 +297,7 @@ def intervals_get_activity_interval_stats(
 # Analysis / curves / histograms
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def intervals_get_activity_best_efforts(
     activity_id: str,
@@ -326,7 +333,9 @@ def intervals_get_activity_best_efforts(
 
 
 @mcp.tool()
-def intervals_get_activity_power_curve(activity_id: str, fatigue: Optional[bool] = None) -> str:
+def intervals_get_activity_power_curve(
+    activity_id: str, fatigue: Optional[bool] = None
+) -> str:
     """
     Get the mean-maximal power curve for an intervals.icu activity.
 
@@ -356,7 +365,9 @@ def intervals_get_activity_hr_curve(activity_id: str) -> str:
 
 
 @mcp.tool()
-def intervals_get_activity_pace_curve(activity_id: str, gap: Optional[bool] = None) -> str:
+def intervals_get_activity_pace_curve(
+    activity_id: str, gap: Optional[bool] = None
+) -> str:
     """
     Get the mean-maximal pace curve for an intervals.icu activity.
 
@@ -455,6 +466,7 @@ def intervals_get_activity_time_at_hr(activity_id: str) -> str:
 # Map / weather / segments
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def intervals_get_activity_map(
     activity_id: str,
@@ -509,6 +521,7 @@ def intervals_get_activity_segments(activity_id: str) -> str:
 # Messages (comments)
 # ---------------------------------------------------------------------------
 
+
 @mcp.tool()
 def intervals_get_activity_messages(
     activity_id: str,
@@ -543,5 +556,7 @@ def intervals_post_activity_message(activity_id: str, message: str) -> str:
         message: The comment text to post.
     """
     with get_client() as c:
-        r = c.post(f"{BASE_URL}/activity/{activity_id}/messages", json={"message": message})
+        r = c.post(
+            f"{BASE_URL}/activity/{activity_id}/messages", json={"message": message}
+        )
     return handle_response(r)

@@ -64,7 +64,9 @@ def intervals_get_wellness(date: str, athlete_id_override: Optional[str] = None)
         athlete_id_override: Athlete ID. Defaults to INTERVALS_ATHLETE_ID env var.
     """
     with get_client() as c:
-        r = c.get(f"{BASE_URL}/athlete/{athlete_id(athlete_id_override)}/wellness/{date}")
+        r = c.get(
+            f"{BASE_URL}/athlete/{athlete_id(athlete_id_override)}/wellness/{date}"
+        )
     return handle_response(r)
 
 
@@ -185,14 +187,16 @@ def intervals_wellness_trend_alert(
     lower = baseline_mean - threshold_stddevs * baseline_std
     upper = baseline_mean + threshold_stddevs * baseline_std
 
-    return "\n".join([
-        f"Wellness trend: {metric}",
-        f"  Window:        {window_days} days ({oldest} to {newest})",
-        f"  Readings:      {len(readings)} non-null entries",
-        f"  Baseline:      mean {baseline_mean:.2f}, std {baseline_std:.2f}",
-        f"  Normal band:   {lower:.2f} – {upper:.2f}  (±{threshold_stddevs} std)",
-        f"",
-        f"  Most recent:   {most_recent_value:.2f} on {most_recent_date}",
-        f"  Deviation:     {abs(deviation):.2f} std {direction} mean",
-        f"  Status:        {status}",
-    ])
+    return "\n".join(
+        [
+            f"Wellness trend: {metric}",
+            f"  Window:        {window_days} days ({oldest} to {newest})",
+            f"  Readings:      {len(readings)} non-null entries",
+            f"  Baseline:      mean {baseline_mean:.2f}, std {baseline_std:.2f}",
+            f"  Normal band:   {lower:.2f} – {upper:.2f}  (±{threshold_stddevs} std)",
+            f"",
+            f"  Most recent:   {most_recent_value:.2f} on {most_recent_date}",
+            f"  Deviation:     {abs(deviation):.2f} std {direction} mean",
+            f"  Status:        {status}",
+        ]
+    )

@@ -40,7 +40,11 @@ def token_endpoint(monkeypatch):
         return responses.pop(0)
 
     real_client = httpx.Client
-    monkeypatch.setattr(tp.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(
+        tp.httpx,
+        "Client",
+        lambda **kw: real_client(transport=httpx.MockTransport(handler), **kw),
+    )
     monkeypatch.setenv("TP_AUTH_COOKIE", "Production_tpAuth=abc123")
     monkeypatch.setattr(tp, "_token", None)
     monkeypatch.setattr(tp, "_token_expires_at", 0)
@@ -48,7 +52,13 @@ def token_endpoint(monkeypatch):
 
 
 def token_response(token, expires_in=3600):
-    return httpx.Response(200, json={"success": True, "token": {"access_token": token, "expires_in": expires_in}})
+    return httpx.Response(
+        200,
+        json={
+            "success": True,
+            "token": {"access_token": token, "expires_in": expires_in},
+        },
+    )
 
 
 def test_token_is_cached_until_expiry(token_endpoint):
@@ -71,7 +81,9 @@ def test_rejected_cookie_explains_how_to_fix(token_endpoint):
     _, responses = token_endpoint
     # TrainingPeaks answers a bad cookie with a 500, not a 401.
     responses.append(httpx.Response(500, json={"message": "An error has occurred."}))
-    with pytest.raises(RuntimeError, match="login failed \\(HTTP 500\\).*fresh Production_tpAuth"):
+    with pytest.raises(
+        RuntimeError, match="login failed \\(HTTP 500\\).*fresh Production_tpAuth"
+    ):
         tp._access_token()
 
 
@@ -85,6 +97,8 @@ def test_401_retries_once_with_fresh_token(monkeypatch):
         seen.append(request.headers["Authorization"])
         return httpx.Response(401 if len(seen) == 1 else 200, json={})
 
-    with httpx.Client(auth=tp._TrainingPeaksAuth(), transport=httpx.MockTransport(handler)) as c:
+    with httpx.Client(
+        auth=tp._TrainingPeaksAuth(), transport=httpx.MockTransport(handler)
+    ) as c:
         assert c.get("https://tpapi.trainingpeaks.com/x").status_code == 200
     assert seen == ["Bearer stale", "Bearer fresh"]

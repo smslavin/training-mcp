@@ -12,6 +12,7 @@ intervals.icu parses a workout from the event description, one step per line:
 Verified live for Ride, Run and Swim (spike tm-cgg.3). "m" means minutes, so
 distances are written as "400mtr", and a rest step with no target is a plain rest.
 """
+
 import re
 from bisect import bisect_right
 
@@ -25,7 +26,16 @@ RIDE_SPORTS = {"Ride", "MountainBikeRide"}
 # threshold 100% ≈ 105% top of Z4, 106% ≈ 120% top of Z5). Heart rate lags and
 # drifts, so this is an approximation; it exists because Zwift only takes
 # power-based workouts.
-_LTHR_TO_FTP = [(0, 0), (50, 40), (81, 56), (89, 75), (93, 90), (100, 105), (106, 120), (130, 150)]
+_LTHR_TO_FTP = [
+    (0, 0),
+    (50, 40),
+    (81, 56),
+    (89, 75),
+    (93, 90),
+    (100, 105),
+    (106, 120),
+    (130, 150),
+]
 
 
 def lthr_to_ftp(pct: float) -> int:
@@ -65,7 +75,9 @@ def _step_line(step: Step, unit: str, convert) -> str:
     parts = ["-", _cue(step), _length(step)]
     if step.target:
         lo, hi = (convert(v) for v in step.target)
-        parts.append((_fmt(lo) if lo == hi else f"{_fmt(lo)}-{_fmt(hi)}") + UNIT_SUFFIX[unit])
+        parts.append(
+            (_fmt(lo) if lo == hi else f"{_fmt(lo)}-{_fmt(hi)}") + UNIT_SUFFIX[unit]
+        )
     if step.cadence:
         lo, hi = step.cadence
         parts.append(f"{_fmt(lo)}rpm" if lo == hi else f"{_fmt(lo)}-{_fmt(hi)}rpm")
@@ -90,7 +102,9 @@ def effective_unit(workout: Workout, run_pace_as_power: bool, bike_hr_as_power: 
     return unit, lambda v: v
 
 
-def workout_text(workout: Workout, run_pace_as_power: bool = False, bike_hr_as_power: bool = False) -> str:
+def workout_text(
+    workout: Workout, run_pace_as_power: bool = False, bike_hr_as_power: bool = False
+) -> str:
     """intervals.icu description for a workout: steps first, then the coach's notes."""
     sections = []
     if workout.blocks:

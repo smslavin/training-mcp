@@ -50,14 +50,18 @@ def _fetch_dropbox_csv() -> str:
 
     r = httpx.post(
         "https://api.dropboxapi.com/2/files/list_folder",
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
         json={"path": ""},
     )
     if r.is_error:
         raise RuntimeError(f"Dropbox list_folder failed: {r.status_code} {r.text}")
 
     entries = [
-        e for e in r.json().get("entries", [])
+        e
+        for e in r.json().get("entries", [])
         if e[".tag"] == "file" and e["name"].endswith(".csv")
     ]
     if not entries:
@@ -97,7 +101,9 @@ def get_csv_content() -> str:
     )
 
 
-def load_hrv_by_date(after: str | None = None, before: str | None = None) -> dict[str, float]:
+def load_hrv_by_date(
+    after: str | None = None, before: str | None = None
+) -> dict[str, float]:
     """Return {YYYY-MM-DD: rMSSD} for days with a valid HRV reading in the date range."""
     after_d = date.fromisoformat(after) if after else None
     before_d = date.fromisoformat(before) if before else None

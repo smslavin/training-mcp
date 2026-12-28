@@ -63,12 +63,15 @@ def run():
 
     print("Exchanging code for tokens...")
     with httpx.Client() as c:
-        r = c.post(TOKEN_URL, data={
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
-            "code": auth_code,
-            "grant_type": "authorization_code",
-        })
+        r = c.post(
+            TOKEN_URL,
+            data={
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+                "code": auth_code,
+                "grant_type": "authorization_code",
+            },
+        )
 
     if r.is_error:
         print(f"Token exchange failed: {r.status_code} {r.text}")

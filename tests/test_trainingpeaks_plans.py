@@ -17,12 +17,20 @@ def workout(workout_id, day, title="R ENDURANCE"):
         "title": title,
         "structure": {
             "primaryIntensityMetric": "percentOfThresholdHr",
-            "structure": [{
-                "type": "step",
-                "length": {"value": 1, "unit": "repetition"},
-                "steps": [{"name": "Easy", "length": {"value": 1800, "unit": "second"},
-                           "targets": [{"minValue": 70, "maxValue": 80}], "intensityClass": "active"}],
-            }],
+            "structure": [
+                {
+                    "type": "step",
+                    "length": {"value": 1, "unit": "repetition"},
+                    "steps": [
+                        {
+                            "name": "Easy",
+                            "length": {"value": 1800, "unit": "second"},
+                            "targets": [{"minValue": 70, "maxValue": 80}],
+                            "intensityClass": "active",
+                        }
+                    ],
+                }
+            ],
         },
     }
 
@@ -41,17 +49,44 @@ class FakeTP:
         path = request.url.path
         self.calls.append((request.method, path))
         if path == "/plans/v1/plans":
-            return httpx.Response(200, json=[
-                {"planId": 2, "title": "RECREATIONAL OFF SEASON 8-Weeks", "workoutCount": 89},
-                {"planId": 1, "title": "COMPETITIVE OFF SEASON 4-Weeks", "workoutCount": 44},
-                {"planId": 3, "title": "KONA 18 Weeks", "workoutCount": 274},
-            ])
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "planId": 2,
+                        "title": "RECREATIONAL OFF SEASON 8-Weeks",
+                        "workoutCount": 89,
+                    },
+                    {
+                        "planId": 1,
+                        "title": "COMPETITIVE OFF SEASON 4-Weeks",
+                        "workoutCount": 44,
+                    },
+                    {"planId": 3, "title": "KONA 18 Weeks", "workoutCount": 274},
+                ],
+            )
         if path == "/plans/v1/plans/459451":
-            return httpx.Response(200, json={"planId": 459451, "title": "RECREATIONAL OFF SEASON 8-Weeks", **self.plan_info})
+            return httpx.Response(
+                200,
+                json={
+                    "planId": 459451,
+                    "title": "RECREATIONAL OFF SEASON 8-Weeks",
+                    **self.plan_info,
+                },
+            )
         if path == "/plans/v1/commands/applyplan":
             assert json.loads(request.content)[0]["targetDate"] == START
             self.applied = True
-            return httpx.Response(200, json=[{"appliedPlanId": "77", "startDate": f"{START}T00:00:00", "endDate": f"{self.end_date}T00:00:00"}])
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "appliedPlanId": "77",
+                        "startDate": f"{START}T00:00:00",
+                        "endDate": f"{self.end_date}T00:00:00",
+                    }
+                ],
+            )
         if path == "/plans/v1/commands/removeplan":
             assert json.loads(request.content) == {"appliedPlanId": "77"}
             self.applied = False
@@ -61,15 +96,24 @@ class FakeTP:
                 return httpx.Response(500, json={"message": "boom"})
             start, end = path.split("/")[-2:]
             on_calendar = self.existing + (self.plan if self.applied else [])
-            return httpx.Response(200, json=[w for w in on_calendar if start <= w["workoutDay"][:10] <= end])
+            return httpx.Response(
+                200,
+                json=[w for w in on_calendar if start <= w["workoutDay"][:10] <= end],
+            )
         return httpx.Response(404)
 
 
 @pytest.fixture
 def fake_tp(monkeypatch, tmp_path):
     fake = FakeTP()
-    monkeypatch.setattr(plans, "get_client", lambda: httpx.Client(
-        base_url="https://tpapi.trainingpeaks.com", transport=httpx.MockTransport(fake.handler)))
+    monkeypatch.setattr(
+        plans,
+        "get_client",
+        lambda: httpx.Client(
+            base_url="https://tpapi.trainingpeaks.com",
+            transport=httpx.MockTransport(fake.handler),
+        ),
+    )
     monkeypatch.setattr(plans, "tp_user_id", lambda: "42")
     monkeypatch.setenv("TP_PLANS_DIR", str(tmp_path))
     return fake
@@ -77,8 +121,15 @@ def fake_tp(monkeypatch, tmp_path):
 
 def test_list_plans_filters_on_every_word_and_sorts(fake_tp):
     result = json.loads(plans.tp_list_plans("off season"))
-    assert [p["title"] for p in result] == ["COMPETITIVE OFF SEASON 4-Weeks", "RECREATIONAL OFF SEASON 8-Weeks"]
-    assert result[0] == {"plan_id": "1", "title": "COMPETITIVE OFF SEASON 4-Weeks", "workouts": 44}
+    assert [p["title"] for p in result] == [
+        "COMPETITIVE OFF SEASON 4-Weeks",
+        "RECREATIONAL OFF SEASON 8-Weeks",
+    ]
+    assert result[0] == {
+        "plan_id": "1",
+        "title": "COMPETITIVE OFF SEASON 4-Weeks",
+        "workouts": 44,
+    }
     assert len(json.loads(plans.tp_list_plans())) == 3
 
 
@@ -114,7 +165,9 @@ def test_keep_on_calendar_skips_removal_and_needs_a_date(fake_tp):
     with pytest.raises(ValueError, match="explicit start_date"):
         plans.tp_fetch_plan("459451", keep_on_calendar=True)
     fake_tp.plan = [workout(1, 0)]
-    summary = json.loads(plans.tp_fetch_plan("459451", start_date=START, keep_on_calendar=True))
+    summary = json.loads(
+        plans.tp_fetch_plan("459451", start_date=START, keep_on_calendar=True)
+    )
     assert fake_tp.applied
     assert summary["left_on_calendar"] == "2027-10-04 to 2027-11-28"
 
@@ -125,7 +178,9 @@ def test_existing_file_is_not_overwritten_by_default(fake_tp, tmp_path):
         plans.tp_fetch_plan("459451", start_date=START, filename="mine.json")
     assert not any(call[1] == "/plans/v1/commands/applyplan" for call in fake_tp.calls)
     fake_tp.plan = [workout(1, 0)]
-    plans.tp_fetch_plan("459451", start_date=START, filename="mine.json", overwrite=True)
+    plans.tp_fetch_plan(
+        "459451", start_date=START, filename="mine.json", overwrite=True
+    )
     assert (tmp_path / "mine.json").read_text() != "edited"
 
 
@@ -158,14 +213,27 @@ def test_workout_count_mismatch_is_reported(fake_tp):
 @pytest.fixture
 def dynamic_tp(fake_tp):
     """A 1043-day plan written for 2024-03-11 to 2027-01-17."""
-    fake_tp.plan_info = {"isDynamic": True, "dayCount": 1043, "startDate": "2024-03-11T00:00:00"}
-    fake_tp.plan = [workout(1, 0), workout(2, 1021), workout(3, 1022), workout(4, 1030), workout(5, 1042)]
+    fake_tp.plan_info = {
+        "isDynamic": True,
+        "dayCount": 1043,
+        "startDate": "2024-03-11T00:00:00",
+    }
+    fake_tp.plan = [
+        workout(1, 0),
+        workout(2, 1021),
+        workout(3, 1022),
+        workout(4, 1030),
+        workout(5, 1042),
+    ]
     return fake_tp
 
 
 def test_dynamic_plan_range_uses_the_plans_real_dates(dynamic_tp, tmp_path):
-    summary = json.loads(plans.tp_fetch_plan(
-        "459451", start_date=START, from_date="2026-12-28", to_date="2027-01-05"))
+    summary = json.loads(
+        plans.tp_fetch_plan(
+            "459451", start_date=START, from_date="2026-12-28", to_date="2027-01-05"
+        )
+    )
     path = tmp_path / "recreational-off-season-8-weeks-2026-12-28.json"
     assert summary["path"] == str(path)
     assert summary["push_start_date"] == "2026-12-28"
@@ -175,8 +243,11 @@ def test_dynamic_plan_range_uses_the_plans_real_dates(dynamic_tp, tmp_path):
 
 
 def test_dynamic_plan_range_past_the_end_is_cut_and_reported(dynamic_tp):
-    summary = json.loads(plans.tp_fetch_plan(
-        "459451", start_date=START, from_date="2026-12-28", to_date="2027-04-30"))
+    summary = json.loads(
+        plans.tp_fetch_plan(
+            "459451", start_date=START, from_date="2026-12-28", to_date="2027-04-30"
+        )
+    )
     assert summary["workouts"] == 3
     assert "the plan ends 2027-01-17" in summary["warnings"][0]
 
@@ -186,12 +257,15 @@ def test_whole_dynamic_plan(dynamic_tp):
     assert (summary["workouts"], summary["push_start_date"]) == (5, "2024-03-11")
 
 
-@pytest.mark.parametrize("args, message", [
-    ({"from_date": "2027-01-18"}, "covers 2024-03-11 to 2027-01-17"),
-    ({"from_date": "2024-03-10"}, "covers 2024-03-11 to 2027-01-17"),
-    ({"from_date": "2026-12-28", "to_date": "2026-12-27"}, "is after to_date"),
-    ({"keep_on_calendar": True}, "keep_on_calendar would shift"),
-])
+@pytest.mark.parametrize(
+    "args, message",
+    [
+        ({"from_date": "2027-01-18"}, "covers 2024-03-11 to 2027-01-17"),
+        ({"from_date": "2024-03-10"}, "covers 2024-03-11 to 2027-01-17"),
+        ({"from_date": "2026-12-28", "to_date": "2026-12-27"}, "is after to_date"),
+        ({"keep_on_calendar": True}, "keep_on_calendar would shift"),
+    ],
+)
 def test_bad_dynamic_requests_never_touch_the_calendar(dynamic_tp, args, message):
     with pytest.raises(ValueError, match=message):
         plans.tp_fetch_plan("459451", start_date=START, **args)
