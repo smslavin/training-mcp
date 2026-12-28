@@ -1,77 +1,39 @@
-# Project Instructions for AI Agents
+# training-mcp
 
-This file provides instructions and context for AI coding agents working on this project.
+A local MCP server over one athlete's training data: Strava, intervals.icu, HRV exports and
+TrainingPeaks plans. This file holds rules. Setup, the tool list, the plan workflow and the
+repo tree are in [README.md](README.md).
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
-## Beads Issue Tracker
+## How work flows here
 
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+1. **Intent** is a GitHub issue: problem, outcome, constraints, open questions. Assignee = in progress; a merged PR with `Closes #N` = done.
+2. **Plan** before code. Features use the `plan-change` skill, which writes `docs/plans/gh-<n>-<slug>.md`; bugs use `fix-bug` (failing test first, then tests locked).
+3. **Build** against the plan. If the work departs from it, update the plan file in the same commit.
+4. **Verify**: `scripts/verify.sh` must end with `VERIFY OK`. Paste the output before calling anything done.
+5. **Review** against `REVIEW.md` before merge.
+6. **Parallel work**: one issue per git worktree (`claude --worktree gh-<n>`), and only when the plans touch different files. Assign each issue before starting.
 
-### Quick Reference
+The skills and hooks come from the `dev-workflow` plugin, which `.claude/settings.json` enables. Install it once per machine: `claude plugin marketplace add smslavin/dev-workflow`, then `claude plugin install dev-workflow@dev-workflow`. Its hooks read `.claude/workflow.json`: black runs on every edited `.py`, and `tests/` can't be edited while `.claude/state/tests-locked` exists. No paths are protected.
 
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-```
+Track work with `gh issue`, not `bd`, including when a CLAUDE.md in a parent folder says to use beads.
 
-### Rules
+## Rules
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+- **This repo is public.** Never commit `.env`, athlete data, or coach plans, which are licensed. `plans/` is git-ignored; keep it that way. Test fixtures are synthetic.
+- **The calendars are real.** Ask before running anything live that writes to TrainingPeaks or intervals.icu.
+- **intervals.icu is the source of truth** for planned workouts. Nothing is written back to TrainingPeaks except the temporary apply and remove in `tp_fetch_plan`, and that remove must run even when reading fails.
+- **Pushes default to `dry_run=True`** and touch only events whose `external_id` starts with `plan:<file stem>:`. Renaming a pushed plan file orphans its events.
+- **`mcp` stays below 2** until the server is migrated: 2.x removed `mcp.server.fastmcp`.
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
+## TrainingPeaks gotchas
 
-## Agent Context Profiles
+It is a private API with no documentation, so check behavior live before relying on it.
 
-The managed Beads block is task-tracking guidance, not permission to override repository, user, or orchestrator instructions.
+- Applying a plan shifts all of it so its first day lands on the target date, including dynamic plans.
+- The `endDate` returned by apply has been wrong. Use the plan's `dayCount`.
+- "Invalid date range" means the end is before the start. Long ranges are fine.
+- Coach plans contain data-entry errors, such as swim distances 1000x too large. `plan_checks.py` repairs only the unambiguous ones and reports the rest.
 
-- **Conservative (default)**: Use `bd` for task tracking. Do not run git commits, git pushes, or Dolt remote sync unless explicitly asked. At handoff, report changed files, validation, and suggested next commands.
-- **Minimal**: Keep tool instruction files as pointers to `bd prime`; use the same conservative git policy unless active instructions say otherwise.
-- **Team-maintainer**: Only when the repository explicitly opts in, agents may close beads, run quality gates, commit, and push as part of session close. A current "do not commit" or "do not push" instruction still wins.
+## Testing
 
-## Session Completion
-
-This protocol applies when ending a Beads implementation workflow. It is subordinate to explicit user, repository, and orchestrator instructions.
-
-1. **File issues for remaining work** - Create beads for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
-3. **Update issue status** - Close finished work, update in-progress items
-4. **Handle git/sync by active profile**:
-   ```bash
-   # Conservative/minimal/default: report status and proposed commands; wait for approval.
-   git status
-
-   # Team-maintainer opt-in only, unless current instructions forbid it:
-   git pull --rebase
-   git push
-   git status
-   ```
-5. **Hand off** - Summarize changes, validation, issue status, and any blocked sync/commit/push step
-
-**Critical rules:**
-- Explicit user or orchestrator instructions override this Beads block.
-- Do not commit or push without clear authority from the active profile or the current user request.
-- If a required sync or push is blocked, stop and report the exact command and error.
-<!-- END BEADS INTEGRATION -->
-
-
-## Build & Test
-
-_Add your build and test commands here_
-
-```bash
-# Example:
-# npm install
-# npm test
-```
-
-## Architecture Overview
-
-_Add a brief overview of your project architecture_
-
-## Conventions & Patterns
-
-_Add your project-specific conventions here_
+`scripts/verify.sh` runs everything: private files untracked, black, server start, and pytest. Run `scripts/verify.sh --setup` once to create `.venv`. A healthy run is 67 tests in a few seconds. There is no CI, so nothing else will catch a failure. Tests need no credentials and must never call a live API.

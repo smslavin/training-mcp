@@ -1,0 +1,2 @@
+# bash fails on CRLF scripts, which Git for Windows creates by default
+*.sh text eol=lf

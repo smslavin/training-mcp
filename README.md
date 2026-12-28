@@ -147,7 +147,7 @@ training-mcp/
 ├── auth_strava.py         — one-time Strava OAuth flow
 ├── auth_dropbox.py        — one-time Dropbox OAuth flow
 ├── requirements.txt
-├── requirements-dev.txt   — adds pytest
+├── requirements-dev.txt   — adds pytest and black
 ├── environment.yml
 ├── .env.example
 └── routers/
@@ -161,8 +161,8 @@ training-mcp/
 ## Tests
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+scripts/verify.sh --setup   # once: creates .venv (needs uv)
+scripts/verify.sh           # formatting, server start, tests
 ```
 
 Tests use synthetic plans and fake APIs; no credentials needed.

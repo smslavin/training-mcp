@@ -1,0 +1,6 @@
+{
+  "protected": [],
+  "tests": ["tests/*"],
+  "format": { "py": ".venv/bin/black -q" },
+  "format_skip": [".venv/*", "plans/*"]
+}
