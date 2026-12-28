@@ -115,7 +115,7 @@ Add to `claude_desktop_config.json`:
 ## Training plan workflow
 
 1. **Find** a plan: `tp_list_plans("off season 12")`.
-2. **Fetch** it: `tp_fetch_plan(plan_id)`. The plan is applied to your TrainingPeaks calendar about a year out, read, and removed again; your real calendar is never touched. The file lands in `plans/`.
+2. **Fetch** it: `tp_fetch_plan(plan_id)`. The plan is applied to your TrainingPeaks calendar about a year out, read, and removed again; your real calendar is never touched. The file lands in `plans/`. For a dynamic plan (a rolling program written for real dates), pass `from_date` and `to_date` to take part of it, then push with the `push_start_date` it returns.
 3. **Compare**: `plan_analyze(["a.json", "b.json"], start_date)` shows each plan week by week against your intervals.icu fitness and recent Strava volume.
 4. **Edit** the plan file to fit. Each step is one line of JSON, so a diff against the coach's original shows exactly what changed. Run `plan_check` afterwards.
 5. **Push**: `plan_push_to_intervals(file, start_date)` is a dry run; pass `dry_run=False` to write. Edit and push again any time; events update in place, and workouts removed from the file are deleted.

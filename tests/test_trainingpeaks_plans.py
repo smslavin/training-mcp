@@ -1,4 +1,5 @@
 import json
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -11,7 +12,7 @@ START = "2027-10-04"
 def workout(workout_id, day, title="R ENDURANCE"):
     return {
         "workoutId": workout_id,
-        "workoutDay": f"2027-10-{4 + day:02d}T00:00:00",
+        "workoutDay": f"{date.fromisoformat(START) + timedelta(days=day)}T00:00:00",
         "workoutTypeValueId": 3,
         "title": title,
         "structure": {
@@ -32,7 +33,7 @@ class FakeTP:
     def __init__(self, existing=(), plan=(), fail_read=False):
         self.existing, self.plan, self.fail_read = list(existing), list(plan), fail_read
         self.applied = False
-        self.plan_info = {}
+        self.plan_info = {"dayCount": 56}
         self.end_date = "2027-11-28"
         self.calls = []
 
@@ -58,7 +59,9 @@ class FakeTP:
         if path.startswith("/fitness/v6/athletes/42/workouts/"):
             if self.applied and self.fail_read:
                 return httpx.Response(500, json={"message": "boom"})
-            return httpx.Response(200, json=self.existing + (self.plan if self.applied else []))
+            start, end = path.split("/")[-2:]
+            on_calendar = self.existing + (self.plan if self.applied else [])
+            return httpx.Response(200, json=[w for w in on_calendar if start <= w["workoutDay"][:10] <= end])
         return httpx.Response(404)
 
 
@@ -132,16 +135,70 @@ def test_default_start_is_a_monday_about_a_year_out():
     assert 365 <= (start - plans.date.today()).days < 372
 
 
-def test_dynamic_plan_is_refused_before_touching_the_calendar(fake_tp):
-    fake_tp.plan_info = {"isDynamic": True, "startDate": "2024-03-11T00:00:00", "endDate": "2027-01-17T00:00:00"}
-    with pytest.raises(ValueError, match="dynamic plan.*2024-03-11 to 2027-01-17"):
-        plans.tp_fetch_plan("459451", start_date=START)
-    assert all(method == "GET" for method, _ in fake_tp.calls)
-
-
-def test_end_before_start_fails_and_removes_the_plan(fake_tp, tmp_path):
+def test_wrong_applied_end_date_is_ignored(fake_tp):
     fake_tp.end_date = "2027-01-17"
-    with pytest.raises(RuntimeError, match="before the requested start"):
+    fake_tp.plan = [workout(1, 0), workout(2, 55)]
+    assert json.loads(plans.tp_fetch_plan("459451", start_date=START))["workouts"] == 2
+
+
+def test_no_workouts_fails_without_saving(fake_tp, tmp_path):
+    with pytest.raises(RuntimeError, match="found no workouts"):
         plans.tp_fetch_plan("459451", start_date=START)
     assert not fake_tp.applied
     assert not list(tmp_path.iterdir())
+
+
+def test_workout_count_mismatch_is_reported(fake_tp):
+    fake_tp.plan_info["workoutCount"] = 3
+    fake_tp.plan = [workout(1, 0)]
+    warnings = json.loads(plans.tp_fetch_plan("459451", start_date=START))["warnings"]
+    assert warnings == ["TrainingPeaks lists 3 workouts in this plan but 1 were read"]
+
+
+@pytest.fixture
+def dynamic_tp(fake_tp):
+    """A 1043-day plan written for 2024-03-11 to 2027-01-17."""
+    fake_tp.plan_info = {"isDynamic": True, "dayCount": 1043, "startDate": "2024-03-11T00:00:00"}
+    fake_tp.plan = [workout(1, 0), workout(2, 1021), workout(3, 1022), workout(4, 1030), workout(5, 1042)]
+    return fake_tp
+
+
+def test_dynamic_plan_range_uses_the_plans_real_dates(dynamic_tp, tmp_path):
+    summary = json.loads(plans.tp_fetch_plan(
+        "459451", start_date=START, from_date="2026-12-28", to_date="2027-01-05"))
+    path = tmp_path / "recreational-off-season-8-weeks-2026-12-28.json"
+    assert summary["path"] == str(path)
+    assert summary["push_start_date"] == "2026-12-28"
+    assert summary["warnings"] == []
+    assert [w["day"] for w in json.loads(path.read_text())["workouts"]] == [0, 8]
+    assert not dynamic_tp.applied
+
+
+def test_dynamic_plan_range_past_the_end_is_cut_and_reported(dynamic_tp):
+    summary = json.loads(plans.tp_fetch_plan(
+        "459451", start_date=START, from_date="2026-12-28", to_date="2027-04-30"))
+    assert summary["workouts"] == 3
+    assert "the plan ends 2027-01-17" in summary["warnings"][0]
+
+
+def test_whole_dynamic_plan(dynamic_tp):
+    summary = json.loads(plans.tp_fetch_plan("459451", start_date=START))
+    assert (summary["workouts"], summary["push_start_date"]) == (5, "2024-03-11")
+
+
+@pytest.mark.parametrize("args, message", [
+    ({"from_date": "2027-01-18"}, "covers 2024-03-11 to 2027-01-17"),
+    ({"from_date": "2024-03-10"}, "covers 2024-03-11 to 2027-01-17"),
+    ({"from_date": "2026-12-28", "to_date": "2026-12-27"}, "is after to_date"),
+    ({"keep_on_calendar": True}, "keep_on_calendar would shift"),
+])
+def test_bad_dynamic_requests_never_touch_the_calendar(dynamic_tp, args, message):
+    with pytest.raises(ValueError, match=message):
+        plans.tp_fetch_plan("459451", start_date=START, **args)
+    assert all(method == "GET" for method, _ in dynamic_tp.calls)
+
+
+def test_date_range_needs_a_dynamic_plan(fake_tp):
+    with pytest.raises(ValueError, match="only apply to dynamic plans"):
+        plans.tp_fetch_plan("459451", from_date="2026-12-28")
+    assert all(method == "GET" for method, _ in fake_tp.calls)
