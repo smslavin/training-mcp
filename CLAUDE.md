@@ -36,4 +36,4 @@ It is a private API with no documentation, so check behavior live before relying
 
 ## Testing
 
-`scripts/verify.sh` runs everything: private files untracked, black, server start, and pytest. Run `scripts/verify.sh --setup` once to create `.venv`. A healthy run is 67 tests in a few seconds. There is no CI, so nothing else will catch a failure. Tests need no credentials and must never call a live API.
+`scripts/verify.sh` runs everything: private files untracked, black, server start, and pytest. Run `scripts/verify.sh --setup` once to create `.venv`. A healthy run is 67 tests in a few seconds. CI (`.github/workflows/verify.yml`) runs the same script on every PR, on `main` and weekly; add checks to the script, not the workflow. Tests need no credentials and must never call a live API.

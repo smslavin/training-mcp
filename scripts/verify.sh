@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# One command to check work before calling it done. There is no CI; this is the check.
+# One command to check work before calling it done.
+# CI (.github/workflows/verify.yml) runs this script too, so add new checks here.
 #
 #   scripts/verify.sh            run every check
 #   scripts/verify.sh --setup    (re)create .venv from requirements-dev.txt
