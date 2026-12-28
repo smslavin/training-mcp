@@ -1,6 +1,6 @@
 # Plan: Run scripts/verify.sh in GitHub Actions on every PR
 
-Issue: #26 · Status: accepted · Accepted: 2026-12-28
+Issue: #26 · Status: done · Accepted: 2026-12-28
 
 ## Intent
 `scripts/verify.sh` runs only when someone remembers it, so a PR can merge with failing
@@ -88,3 +88,5 @@ Checked while planning: in a fresh clone with no `.env` and an empty environment
 verify pass on macOS in about 7 seconds.
 
 ## Changes during build
+- None. PR checks proven: `verify` passed on #27 and failed on the throwaway #28 at the black
+  step. Step 4 (the run on `main`, then the ruleset) happens after the merge.
