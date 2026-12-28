@@ -32,6 +32,8 @@ class FakeTP:
     def __init__(self, existing=(), plan=(), fail_read=False):
         self.existing, self.plan, self.fail_read = list(existing), list(plan), fail_read
         self.applied = False
+        self.plan_info = {}
+        self.end_date = "2027-11-28"
         self.calls = []
 
     def handler(self, request):
@@ -44,11 +46,11 @@ class FakeTP:
                 {"planId": 3, "title": "KONA 18 Weeks", "workoutCount": 274},
             ])
         if path == "/plans/v1/plans/459451":
-            return httpx.Response(200, json={"planId": 459451, "title": "RECREATIONAL OFF SEASON 8-Weeks"})
+            return httpx.Response(200, json={"planId": 459451, "title": "RECREATIONAL OFF SEASON 8-Weeks", **self.plan_info})
         if path == "/plans/v1/commands/applyplan":
             assert json.loads(request.content)[0]["targetDate"] == START
             self.applied = True
-            return httpx.Response(200, json=[{"appliedPlanId": "77", "startDate": f"{START}T00:00:00", "endDate": "2027-11-28T00:00:00"}])
+            return httpx.Response(200, json=[{"appliedPlanId": "77", "startDate": f"{START}T00:00:00", "endDate": f"{self.end_date}T00:00:00"}])
         if path == "/plans/v1/commands/removeplan":
             assert json.loads(request.content) == {"appliedPlanId": "77"}
             self.applied = False
@@ -128,3 +130,18 @@ def test_default_start_is_a_monday_about_a_year_out():
     start = plans._next_monday_a_year_out()
     assert start.weekday() == 0
     assert 365 <= (start - plans.date.today()).days < 372
+
+
+def test_dynamic_plan_is_refused_before_touching_the_calendar(fake_tp):
+    fake_tp.plan_info = {"isDynamic": True, "startDate": "2024-03-11T00:00:00", "endDate": "2027-01-17T00:00:00"}
+    with pytest.raises(ValueError, match="dynamic plan.*2024-03-11 to 2027-01-17"):
+        plans.tp_fetch_plan("459451", start_date=START)
+    assert all(method == "GET" for method, _ in fake_tp.calls)
+
+
+def test_end_before_start_fails_and_removes_the_plan(fake_tp, tmp_path):
+    fake_tp.end_date = "2027-01-17"
+    with pytest.raises(RuntimeError, match="before the requested start"):
+        plans.tp_fetch_plan("459451", start_date=START)
+    assert not fake_tp.applied
+    assert not list(tmp_path.iterdir())

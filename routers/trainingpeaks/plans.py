@@ -87,7 +87,16 @@ def tp_fetch_plan(
     with get_client() as c:
         r = c.get(f"/plans/v1/plans/{plan_id}")
         handle_response(r)
-        title = r.json()["title"]
+        info = r.json()
+        title = info["title"]
+        # Dynamic plans are pinned to real dates: TP ignores targetDate, so the
+        # round trip would land on the live calendar instead of a year out.
+        if info.get("isDynamic"):
+            raise ValueError(
+                f"{title!r} is a dynamic plan with fixed calendar dates "
+                f"({(info.get('startDate') or '?')[:10]} to {(info.get('endDate') or '?')[:10]}); "
+                "tp_fetch_plan only supports plans that can start on any date"
+            )
         path = plans_dir() / (filename or f"{_slug(title)}.json")
         if path.exists() and not overwrite:
             raise ValueError(f"{path} already exists; pass overwrite=True to replace it")
@@ -104,6 +113,8 @@ def tp_fetch_plan(
         applied = r.json()[0]
         try:
             end = datetime.fromisoformat(applied["endDate"]).date()
+            if end < start:
+                raise RuntimeError(f"TrainingPeaks applied {title!r} ending {end}, before the requested start {start}")
             r = c.get(f"/fitness/v6/athletes/{user_id}/workouts/{start}/{end}")
             handle_response(r)
             on_calendar = r.json()
