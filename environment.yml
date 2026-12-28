@@ -6,7 +6,7 @@ dependencies:
   - python=3.11
   - pip
   - pip:
-    - "mcp<2"
+    - "mcp>=2,<3"
     - httpx
     - pydantic
     - python-dotenv

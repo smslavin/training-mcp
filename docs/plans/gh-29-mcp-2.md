@@ -1,6 +1,6 @@
 # Plan: Migrate the server to mcp 2.x
 
-Issue: #29 · Status: accepted · Accepted: 2026-12-28
+Issue: #29 · Status: done · Accepted: 2026-12-28
 
 ## Intent
 The server is pinned to `mcp<2`. Move it to 2.x with no change in how its tools behave: one
@@ -124,3 +124,7 @@ Claude Desktop starts the server from the main checkout, using its own conda env
 - After the merge, one read-only call per service works from Claude Desktop.
 
 ## Changes during build
+- None. With only the class renamed, three of the four new tests failed (overlap, error text,
+  async tool refused); all pass with the wrapper. Over stdio, 1.30.0 and 2.4.1 list the same
+  66 tools with equal schemas apart from `title`. Step 6 (the Claude Desktop switchover)
+  happens after the merge.

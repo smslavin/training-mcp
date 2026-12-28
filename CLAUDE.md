@@ -23,7 +23,7 @@ Track work with `gh issue`, not `bd`, including when a CLAUDE.md in a parent fol
 - **The calendars are real.** Ask before running anything live that writes to TrainingPeaks or intervals.icu.
 - **intervals.icu is the source of truth** for planned workouts. Nothing is written back to TrainingPeaks except the temporary apply and remove in `tp_fetch_plan`, and that remove must run even when reading fails.
 - **Pushes default to `dry_run=True`** and touch only events whose `external_id` starts with `plan:<file stem>:`. Renaming a pushed plan file orphans its events.
-- **`mcp` stays below 2** until the server is migrated: 2.x removed `mcp.server.fastmcp`.
+- **Tools are plain functions, run one at a time.** `app.py` wraps each one to do that and to pass its error text to the client, because `mcp` 2.x does neither. Don't add threads or async tools without locking the token refreshes, `tp_fetch_plan` and `plan_push_to_intervals`.
 
 ## TrainingPeaks gotchas
 
@@ -36,4 +36,4 @@ It is a private API with no documentation, so check behavior live before relying
 
 ## Testing
 
-`scripts/verify.sh` runs everything: private files untracked, black, server start, and pytest. Run `scripts/verify.sh --setup` once to create `.venv`. A healthy run is 67 tests in a few seconds. CI (`.github/workflows/verify.yml`) runs the same script on every PR, on `main` and weekly; add checks to the script, not the workflow. Tests need no credentials and must never call a live API.
+`scripts/verify.sh` runs everything: private files untracked, black, server start, and pytest. Run `scripts/verify.sh --setup` once to create `.venv`. A healthy run is 71 tests in a few seconds. CI (`.github/workflows/verify.yml`) runs the same script on every PR, on `main` and weekly; add checks to the script, not the workflow. Tests need no credentials and must never call a live API.

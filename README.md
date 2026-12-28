@@ -49,6 +49,8 @@ conda env create -f environment.yml
 conda activate training-mcp
 ```
 
+After pulling a new version, run `pip install -r requirements.txt` in this environment and restart your MCP client. The code and the installed `mcp` version must match.
+
 ### 2. Configure credentials
 
 ```bash
@@ -134,7 +136,7 @@ Workout targets are percentages of threshold, so set FTP, LTHR and threshold pac
 
 ```
 training-mcp/
-├── app.py                 — FastMCP instance
+├── app.py                 — MCP server instance; runs tools one at a time
 ├── server.py              — entry point
 ├── client_strava.py       — Strava HTTP client + token refresh
 ├── client_intervals.py    — intervals.icu HTTP client
